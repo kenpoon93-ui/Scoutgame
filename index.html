@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SCOUT Online — Multiplayer Circus Card Game (2–5 Players)</title>
+  <link rel="stylesheet" href="css/styles.css" />
+  <!-- PeerJS WebRTC P2P Library (with automatic fallback CDN) -->
+  <script
+    src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"
+    onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';document.head.appendChild(s);"
+  ></script>
+</head>
+<body>
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-logo">SCOUT</span>
+      <span class="brand-sub">Circus Showman Edition • 2–5 Players P2P</span>
+    </div>
+    <div class="topbar-actions">
+      <span class="net-pill">
+        <span class="net-dot" id="net-dot"></span>
+        <span id="net-text">Serverless P2P Ready</span>
+      </span>
+      <button class="btn btn-sm" id="btn-host-tips" type="button">🌐 Play With Friends</button>
+      <button class="btn btn-sm" id="btn-rules" type="button">📖 Rules</button>
+      <button class="btn btn-sm" id="btn-mute" type="button">🔊 Sound</button>
+    </div>
+  </header>
+
+  <!-- ======================================================================
+       SCREEN 1: HOME (Create or Join Room)
+       ====================================================================== -->
+  <main id="screen-home" class="center-shell">
+    <div class="hero-banner">
+      <h1 class="hero-title">🎪 SCOUT ONLINE</h1>
+      <p class="hero-tagline">
+        Recruit performers, build unbeatable Sets &amp; Runs, and steal the spotlight — no reordering allowed!
+      </p>
+    </div>
+
+    <section class="panel" style="margin-bottom: 18px;">
+      <div class="profile-bar">
+        <div class="field-group">
+          <label class="field-label" for="input-name">Your Ringmaster Name</label>
+          <input
+            id="input-name"
+            class="input-text"
+            type="text"
+            maxlength="18"
+            placeholder="Enter your nickname…"
+            value="Showman"
+          />
+        </div>
+        <div class="field-group">
+          <span class="field-label">Pick Your Avatar</span>
+          <div id="avatar-picker" class="avatar-picker"></div>
+        </div>
+      </div>
+
+      <div class="home-grid">
+        <!-- Host Card -->
+        <div class="panel home-card" style="background: rgba(255,255,255,0.03);">
+          <div>
+            <h2>🎩 Host a New Room</h2>
+            <p style="margin-top:6px;">
+              Create an instant peer-to-peer game room for <strong>2 to 5 players</strong> (supports both standard 3–5P rules and the official 2-Player Duel rules, plus optional AI Bots).
+            </p>
+          </div>
+          <button id="btn-create-room" class="btn btn-gold" type="button" style="width:100%;padding:12px;">
+            🎪 Create P2P Room
+          </button>
+        </div>
+
+        <!-- Join Card -->
+        <div class="panel home-card" style="background: rgba(255,255,255,0.03);">
+          <div>
+            <h2>🎟️ Join Friend’s Room</h2>
+            <p style="margin-top:6px;">
+              Paste the <strong>5-character room code</strong> shared by your host (or open their invite link) to connect directly via WebRTC.
+            </p>
+          </div>
+          <div class="code-input-row">
+            <input
+              id="input-room-code"
+              class="input-text code-input"
+              type="text"
+              maxlength="8"
+              placeholder="CODE"
+            />
+            <button id="btn-join-room" class="btn btn-emerald" type="button">
+              Join →
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ======================================================================
+       SCREEN 2: LOBBY
+       ====================================================================== -->
+  <main id="screen-lobby" class="center-shell hidden">
+    <section class="panel">
+      <div class="lobby-header">
+        <div class="room-code-box">
+          <div>
+            <div class="field-label">Room Code</div>
+            <div id="lobby-room-code" class="room-code-badge">-----</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button id="btn-copy-code" class="btn btn-sm" type="button">📋 Copy Code</button>
+            <button id="btn-copy-link" class="btn btn-sm btn-teal" type="button">🔗 Copy Invite Link</button>
+          </div>
+        </div>
+        <button id="btn-leave-lobby" class="btn btn-sm btn-danger" type="button">Leave Room</button>
+      </div>
+
+      <div id="lobby-rules-summary" class="rules-summary-banner"></div>
+
+      <div id="lobby-seat-list" class="seat-list"></div>
+
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button id="btn-add-bot" class="btn" type="button">🤖 + Add AI Bot</button>
+        </div>
+        <div>
+          <button id="btn-start-game" class="btn btn-gold" type="button" style="padding:11px 22px;font-size:1rem;">
+            🎪 Start Show!
+          </button>
+          <span id="lobby-wait-msg" class="hidden" style="color:var(--text-muted);font-size:0.9rem;">
+            ⏳ Waiting for the Host to start the game…
+          </span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ======================================================================
+       SCREEN 3: GAME TABLE
+       ====================================================================== -->
+  <main id="screen-game" class="game-shell hidden">
+    <!-- Top Round HUD -->
+    <div class="round-hud">
+      <div class="hud-badges">
+        <span id="hud-round" class="hud-pill gold">Round 1 / 4</span>
+        <span id="hud-mode-pill" class="hud-pill">🎪 4 Players</span>
+        <span id="hud-starter" class="hud-pill">⭐ Starter: —</span>
+      </div>
+      <div class="hud-badges">
+        <span id="hud-turn-status" class="hud-pill gold">🎯 YOUR TURN!</span>
+        <button id="btn-leave-game" class="btn btn-sm btn-danger" type="button">Exit</button>
+      </div>
+    </div>
+
+    <!-- Opponents Row -->
+    <div id="opponents-row" class="opponents-row"></div>
+
+    <!-- Center Circus Stage + Live Feed -->
+    <div class="stage-grid">
+      <section class="center-stage">
+        <div class="stage-header">
+          <span class="stage-title">🎪 Center Stage — Active Set</span>
+          <span id="stage-owner-pill" class="stage-owner-pill">Open Stage</span>
+        </div>
+        <div id="stage-cards-area" class="stage-cards-area"></div>
+        <div id="stage-footer-hint" class="stage-footer-hint"></div>
+      </section>
+
+      <aside class="log-panel">
+        <div class="log-header">
+          <span>📜 Show Log</span>
+          <div class="emoji-bar" title="Send table reaction">
+            <button type="button" class="emoji-btn" data-emoji="👏">👏</button>
+            <button type="button" class="emoji-btn" data-emoji="😱">😱</button>
+            <button type="button" class="emoji-btn" data-emoji="🤔">🤔</button>
+            <button type="button" class="emoji-btn" data-emoji="🔥">🔥</button>
+            <button type="button" class="emoji-btn" data-emoji="🎪">🎪</button>
+          </div>
+        </div>
+        <div id="log-list" class="log-list"></div>
+      </aside>
+    </div>
+
+    <!-- Player Hand & Action Dock -->
+    <section id="player-dock" class="player-dock">
+      <div class="dock-header">
+        <div id="my-stats-bar" class="my-stats-bar"></div>
+        <div id="action-toolbar" class="action-toolbar"></div>
+      </div>
+
+      <div id="guidance-banner" class="guidance-banner"></div>
+
+      <div class="hand-scroll-wrap">
+        <div id="hand-row" class="hand-row"></div>
+      </div>
+      <div id="lock-order-note" class="lock-order-note"></div>
+    </section>
+  </main>
+
+  <!-- ======================================================================
+       MODAL 1: ROUND END / GAME OVER SCOREBOARD
+       ====================================================================== -->
+  <div id="modal-round" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 id="round-modal-title" class="modal-title">🏁 Round Complete</h2>
+      </div>
+      <p id="round-modal-headline" style="color:#e2e8f0;font-size:0.98rem;margin-bottom:10px;"></p>
+
+      <table class="score-table">
+        <thead>
+          <tr>
+            <th>Player</th>
+            <th>Captured</th>
+            <th>Scout Chips</th>
+            <th>Hand Penalty</th>
+            <th>Round Pts</th>
+            <th>Total</th>
+          </tr>
+        </thead>
+        <tbody id="round-score-tbody"></tbody>
+      </table>
+
+      <div id="round-modal-actions" style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;"></div>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       MODAL 2: OFFICIAL SCOUT RULES REFERENCE
+       ====================================================================== -->
+  <div id="modal-rules" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 class="modal-title">📖 Official SCOUT Rules (2–5 Players)</h2>
+        <button id="btn-close-rules" class="btn btn-sm" type="button">✕ Close</button>
+      </div>
+
+      <div class="rules-section">
+        <h3>1. The Golden Rule: Never Rearrange Your Hand!</h3>
+        <p>
+          Every card has two numbers (1–10). You use the <strong>top active number</strong>. At the start of a round, you may flip your <strong>entire hand upside-down</strong> once, then your card order is locked!
+        </p>
+      </div>
+
+      <div class="rules-section">
+        <h3>2. Turn Choices</h3>
+        <ul>
+          <li><strong>🎭 SHOW:</strong> Play 1 or more <strong>adjacent</strong> cards forming either a <strong>Matching Set</strong> (e.g. <code>6-6</code>) or a <strong>Consecutive Run</strong> ascending or descending (e.g. <code>3-4-5</code> or <code>8-7-6</code>). You capture the previous stage cards (+1 pt each)!</li>
+          <li><strong>🦅 SCOUT:</strong> Take either the <strong>leftmost or rightmost end card</strong> from the Active Set on stage, flip it either way, and insert it into <strong>any gap</strong> in your hand! In 3–5P, the stage owner receives +1 VP chip.</li>
+          <li><strong>✨ SCOUT &amp; SHOW (3–5 Players, once per round):</strong> Scout an end card into your hand and immediately Show a stronger combo on the same turn!</li>
+        </ul>
+      </div>
+
+      <div class="rules-section">
+        <h3>3. How to Beat the Active Set</h3>
+        <ul>
+          <li><strong>More cards always win</strong> (any 3-card run beats any 2-card set).</li>
+          <li><strong>Same number of cards:</strong> A <strong>Matching Set</strong> always beats a <strong>Consecutive Run</strong> (<code>2-2</code> beats <code>9-10</code>).</li>
+          <li><strong>Same length &amp; same type:</strong> Higher numbers win (<code>6-7-8</code> beats <code>5-6-7</code>; <code>8-8</code> beats <code>5-5</code>).</li>
+        </ul>
+      </div>
+
+      <div class="rules-section">
+        <h3>4. ⚔️ Official 2-Player Duel Rules</h3>
+        <ul>
+          <li>Played over <strong>2 Rounds</strong> (11 cards each in Round 1; the remaining 22 cards are dealt in Round 2).</li>
+          <li>No Scout &amp; Show token. Instead, each player starts every round with <strong>3 Scout Chips</strong>.</li>
+          <li><strong>Scouting costs 1 Scout Chip</strong> (paid to the supply, not your opponent) and <strong>you immediately keep your turn</strong>!</li>
+          <li>Unspent Scout Chips are worth <strong>+1 point each</strong> at the end of the round. The round ends when someone empties their hand or has 0 Scout Chips and no legal Show!</li>
+        </ul>
+      </div>
+
+      <div class="rules-section">
+        <h3>5. Round End &amp; Scoring</h3>
+        <ul>
+          <li>A round ends immediately when a player empties their hand, OR when everyone else Scouts and play returns to the Active Set owner (in 2P: opponent runs out of chips &amp; cannot Show).</li>
+          <li><strong>Score:</strong> <code>+1</code> per captured card, <code>+1</code> per Scout chip, and <code>-1</code> per card left in hand (the player whose unbeaten set ended the round is <strong>exempt</strong> from the hand penalty!).</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       MODAL 3: HOW TO PLAY ONLINE WITH FRIENDS
+       ====================================================================== -->
+  <div id="modal-tips" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 class="modal-title">🌐 Playing Online With Friends</h2>
+        <button id="btn-close-tips" class="btn btn-sm" type="button">✕ Close</button>
+      </div>
+
+      <div class="rules-section">
+        <h3>Zero-Backend Peer-to-Peer (WebRTC)</h3>
+        <p>
+          This game uses <strong>PeerJS WebRTC</strong> — there is no backend server to maintain! Whoever clicks <strong>Create P2P Room</strong> acts as the room host directly from their browser.
+        </p>
+      </div>
+
+      <div class="rules-section">
+        <h3>3 Easy Ways to Play Together</h3>
+        <ul>
+          <li><strong>Option A — Share Free Static Link (Easiest for Remote Friends):</strong> Drag and drop the <code>scout-online</code> folder onto <a href="https://app.netlify.com/drop" target="_blank" rel="noopener" style="color:#fbbf24">Netlify Drop</a>, Cloudflare Pages, or GitHub Pages. Send the URL + 5-letter Room Code (or click <strong>Copy Invite Link</strong>) to your friends!</li>
+          <li><strong>Option B — Send the Zip Folder:</strong> Even if friends just open <code>index.html</code> locally on their own computers with internet access, entering the same <strong>5-letter Room Code</strong> connects your browsers directly over PeerJS!</li>
+          <li><strong>Option C — Same Computer / Multi-Tab Testing:</strong> Open two or more browser tabs right now, host a room in Tab 1, and join with the Room Code in Tab 2!</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notifications -->
+  <div id="toast-stack" class="toast-stack"></div>
+
+  <script src="js/engine.js"></script>
+  <script src="js/sound.js"></script>
+  <script src="js/network.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
