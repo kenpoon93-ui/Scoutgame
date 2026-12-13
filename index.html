@@ -208,33 +208,17 @@
     <!-- Opponents Row -->
     <div id="opponents-row" class="opponents-row"></div>
 
-    <!-- Center Circus Stage + Live Feed -->
-    <div class="stage-grid">
-      <section class="center-stage">
-        <div class="stage-header">
-          <span class="stage-title">🎪 Center Stage — Active Set</span>
-          <span id="stage-owner-pill" class="stage-owner-pill">Open Stage</span>
-        </div>
-        <div id="stage-cards-area" class="stage-cards-area"></div>
-        <div id="stage-footer-hint" class="stage-footer-hint"></div>
-      </section>
+    <!-- Center Circus Stage (Show Space) -->
+    <section class="center-stage">
+      <div class="stage-header">
+        <span class="stage-title">🎪 Center Stage — Active Set</span>
+        <span id="stage-owner-pill" class="stage-owner-pill">Open Stage</span>
+      </div>
+      <div id="stage-cards-area" class="stage-cards-area"></div>
+      <div id="stage-footer-hint" class="stage-footer-hint"></div>
+    </section>
 
-      <aside class="log-panel">
-        <div class="log-header">
-          <span>📜 Show Log</span>
-          <div class="emoji-bar" title="Send table reaction">
-            <button type="button" class="emoji-btn" data-emoji="👏">👏</button>
-            <button type="button" class="emoji-btn" data-emoji="😱">😱</button>
-            <button type="button" class="emoji-btn" data-emoji="🤔">🤔</button>
-            <button type="button" class="emoji-btn" data-emoji="🔥">🔥</button>
-            <button type="button" class="emoji-btn" data-emoji="🎪">🎪</button>
-          </div>
-        </div>
-        <div id="log-list" class="log-list"></div>
-      </aside>
-    </div>
-
-    <!-- Player Hand & Action Dock -->
+    <!-- Player Hand & Action Dock (Directly below Show Space!) -->
     <section id="player-dock" class="player-dock">
       <div class="dock-header">
         <div id="my-stats-bar" class="my-stats-bar"></div>
@@ -248,6 +232,21 @@
       </div>
       <div id="lock-order-note" class="lock-order-note"></div>
     </section>
+
+    <!-- Show Log (Moved to very bottom) -->
+    <aside class="log-panel">
+      <div class="log-header">
+        <span>📜 Show Log</span>
+        <div class="emoji-bar" title="Send table reaction">
+          <button type="button" class="emoji-btn" data-emoji="👏">👏</button>
+          <button type="button" class="emoji-btn" data-emoji="😱">😱</button>
+          <button type="button" class="emoji-btn" data-emoji="🤔">🤔</button>
+          <button type="button" class="emoji-btn" data-emoji="🔥">🔥</button>
+          <button type="button" class="emoji-btn" data-emoji="🎪">🎪</button>
+        </div>
+      </div>
+      <div id="log-list" class="log-list"></div>
+    </aside>
   </main>
 
   <!-- ======================================================================

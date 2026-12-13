@@ -554,30 +554,17 @@ button, input {
 }
 
 /* Center Circus Stage */
-.stage-grid {
-  display: grid;
-  grid-template-columns: 1fr 275px;
-  gap: 12px;
-  flex: 1;
-}
-
-@media (max-width: 900px) {
-  .stage-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
 .center-stage {
   background:
     radial-gradient(ellipse at center, rgba(251, 191, 36, 0.09) 0%, rgba(25, 19, 46, 0.92) 70%);
   border: 2px solid rgba(251, 191, 36, 0.25);
   border-radius: 20px;
-  padding: 18px;
+  padding: 16px 18px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
-  min-height: 245px;
+  min-height: 215px;
   position: relative;
 }
 
@@ -633,15 +620,53 @@ button, input {
   text-align: center;
 }
 
-/* Action Feed Sidebar */
+/* Action Feed Bottom Panel */
 .log-panel {
   background: rgba(22, 17, 40, 0.86);
   border: 1px solid var(--border-subtle);
   border-radius: 16px;
-  padding: 12px;
+  padding: 12px 14px;
   display: flex;
   flex-direction: column;
-  max-height: 270px;
+  max-height: 210px;
+}
+
+/* Mobile Layout Optimizations so Show Space & Hand fit cleanly on one screen */
+@media (max-width: 640px) {
+  .topbar {
+    padding: 8px 12px;
+  }
+  .brand-sub {
+    display: none;
+  }
+  .game-shell {
+    padding: 8px 10px 20px;
+    gap: 8px;
+  }
+  .round-hud {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+  .opponents-row {
+    grid-template-columns: repeat(auto-fit, minmax(148px, 1fr));
+    gap: 7px;
+  }
+  .opp-card {
+    padding: 8px 10px;
+  }
+  .center-stage {
+    padding: 12px;
+    min-height: 170px;
+    border-radius: 16px;
+  }
+  .stage-cards-area {
+    margin: 10px 0;
+    min-height: 112px;
+  }
+  .player-dock {
+    padding: 12px;
+    border-radius: 16px;
+  }
 }
 
 .log-header {
