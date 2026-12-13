@@ -174,13 +174,14 @@
 
     els['btn-join-room'].addEventListener('click', function () {
       if (global.ScoutSound) global.ScoutSound.click();
-      const code = (els['input-room-code'].value || '').trim().toUpperCase();
+      const code = String(els['input-room-code'].value || '').trim().toUpperCase();
+      els['input-room-code'].value = code;
       if (!code) {
-        showToast('Enter a 5-character room code first.', true);
+        showToast('Please enter a room code first.', true);
         return;
       }
       const profile = getPlayerProfile();
-      net.joinRoom(code, profile.name, profile.avatar, false);
+      net.joinRoom(code, profile.name, profile.avatar);
     });
 
     els['input-room-code'].addEventListener('keydown', function (ev) {
@@ -210,12 +211,14 @@
     });
 
     els['btn-leave-lobby'].addEventListener('click', function () {
+      clearRoomHash();
       net.leaveRoom();
       switchScreen('home');
     });
 
     els['btn-leave-game'].addEventListener('click', function () {
       if (confirm('Leave the current game room?')) {
+        clearRoomHash();
         net.leaveRoom();
         gameView = null;
         els['modal-round'].classList.add('hidden');
@@ -258,13 +261,24 @@
     els['screen-game'].classList.toggle('hidden', name !== 'game');
   }
 
+  function clearRoomHash() {
+    try {
+      if (window.location.hash && window.history && window.history.replaceState) {
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      }
+    } catch (e) {}
+  }
+
   function handleNetStatus(info) {
     const dot = els['net-dot'];
-    dot.className = 'net-dot ' + (info.status || '');
     if (info.status === 'idle') {
-      els['net-text'].textContent = 'Serverless P2P Ready';
+      dot.className = 'net-dot ready';
+      els['net-text'].textContent = 'Cloud Sync Ready';
+      gameView = null;
+      els['modal-round'].classList.add('hidden');
       switchScreen('home');
     } else {
+      dot.className = 'net-dot ' + (info.status || '');
       els['net-text'].textContent = info.message || info.status;
     }
   }

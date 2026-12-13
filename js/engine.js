@@ -962,9 +962,103 @@
   }
 
   /**
-   * Build a sanitized view of gameState for a specific playerId so opponents' hands stay secret over P2P.
+   * Convert Firebase RTDB sparse objects / undefined fields back into valid JS arrays.
    */
-  function createPlayerView(state, viewerId) {
+  function toArray(val) {
+    if (!val) return [];
+    if (Array.isArray(val)) return val.filter(function (x) { return x !== undefined && x !== null; });
+    if (typeof val === 'object') {
+      return Object.keys(val)
+        .sort(function (a, b) { return Number(a) - Number(b); })
+        .map(function (k) { return val[k]; })
+        .filter(function (x) { return x !== undefined && x !== null; });
+    }
+    return [];
+  }
+
+  /**
+   * Reconstructs a full valid gameState from a Firebase Realtime Database snapshot
+   * (where empty arrays like `hand: []` or `twoPlayerReserveDeck: []` are stripped by Firebase).
+   */
+  function normalizeState(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const players = toArray(raw.players).map(function (p, idx) {
+      return {
+        id: p.id,
+        name: p.name || ('Player ' + (idx + 1)),
+        avatar: p.avatar || '🎪',
+        isBot: !!p.isBot,
+        seatIndex: typeof p.seatIndex === 'number' ? p.seatIndex : idx,
+        totalScore: typeof p.totalScore === 'number' ? p.totalScore : 0,
+        roundHistory: toArray(p.roundHistory),
+        hand: toArray(p.hand),
+        hasLockedHand: !!p.hasLockedHand,
+        flippedAtStart: !!p.flippedAtStart,
+        capturedCardsCount: typeof p.capturedCardsCount === 'number' ? p.capturedCardsCount : 0,
+        scoutChips: typeof p.scoutChips === 'number' ? p.scoutChips : 0,
+        hasScoutAndShow: !!p.hasScoutAndShow
+      };
+    });
+
+    let activeSet = null;
+    if (raw.activeSet && toArray(raw.activeSet.cards).length > 0) {
+      const aCards = toArray(raw.activeSet.cards);
+      activeSet = {
+        cards: aCards,
+        ownerId: raw.activeSet.ownerId || null,
+        ownerName: raw.activeSet.ownerName || '',
+        combo: evaluateCombo(aCards)
+      };
+    }
+
+    let roundSummary = null;
+    if (raw.roundSummary) {
+      roundSummary = {
+        round: raw.roundSummary.round,
+        reason: raw.roundSummary.reason,
+        headline: raw.roundSummary.headline || '',
+        exemptPlayerId: raw.roundSummary.exemptPlayerId || null,
+        breakdown: toArray(raw.roundSummary.breakdown)
+      };
+    }
+
+    let lastAction = null;
+    if (raw.lastAction) {
+      lastAction = Object.assign({}, raw.lastAction);
+      if (lastAction.cards) lastAction.cards = toArray(lastAction.cards);
+      if (lastAction.combo && lastAction.combo.values) {
+        lastAction.combo = Object.assign({}, lastAction.combo, {
+          values: toArray(lastAction.combo.values)
+        });
+      }
+    }
+
+    return {
+      playerCount: typeof raw.playerCount === 'number' ? raw.playerCount : players.length,
+      isTwoPlayerDuel: !!raw.isTwoPlayerDuel,
+      totalRounds: typeof raw.totalRounds === 'number' ? raw.totalRounds : players.length,
+      currentRound: typeof raw.currentRound === 'number' ? raw.currentRound : 1,
+      phase: raw.phase || 'FLIP_DECISION',
+      players: players,
+      startingPlayerIndex: typeof raw.startingPlayerIndex === 'number' ? raw.startingPlayerIndex : 0,
+      currentPlayerIndex: typeof raw.currentPlayerIndex === 'number' ? raw.currentPlayerIndex : 0,
+      activeSet: activeSet,
+      lastShowOwnerId: raw.lastShowOwnerId || null,
+      twoPlayerReserveDeck: toArray(raw.twoPlayerReserveDeck),
+      turnNumber: typeof raw.turnNumber === 'number' ? raw.turnNumber : 1,
+      consecutiveScoutsThisTurn: typeof raw.consecutiveScoutsThisTurn === 'number' ? raw.consecutiveScoutsThisTurn : 0,
+      lastAction: lastAction,
+      actionLog: toArray(raw.actionLog),
+      roundSummary: roundSummary,
+      winnerIds: toArray(raw.winnerIds)
+    };
+  }
+
+  /**
+   * Build a sanitized view of gameState for a specific playerId so opponents' hands stay secret in the UI.
+   */
+  function createPlayerView(rawState, viewerId) {
+    const state = normalizeState(rawState);
     if (!state) return null;
     const activeCards = getActiveCards(state);
     return {
@@ -1023,6 +1117,8 @@
     applyScout: applyScout,
     applyScoutAndShow: applyScoutAndShow,
     computeBotAction: computeBotAction,
+    toArray: toArray,
+    normalizeState: normalizeState,
     createPlayerView: createPlayerView
   };
 })(typeof window !== 'undefined' ? window : globalThis);

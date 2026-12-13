@@ -5,23 +5,71 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SCOUT Online — Multiplayer Circus Card Game (2–5 Players)</title>
   <link rel="stylesheet" href="css/styles.css" />
-  <!-- PeerJS WebRTC P2P Library (with automatic fallback CDN) -->
-  <script
-    src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"
-    onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';document.head.appendChild(s);"
-  ></script>
+  <script>
+    // Promise resolved once Firebase Modular SDK finishes loading from CDN
+    window.ScoutFirebaseReady = new Promise(function (resolve, reject) {
+      window.__resolveScoutFirebase = resolve;
+      window.__rejectScoutFirebase = reject;
+    });
+  </script>
+  <!-- Firebase Modular SDK (CDN) for Serverless GitHub Pages Real-time Sync -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import {
+      getDatabase,
+      ref,
+      set,
+      get,
+      update,
+      remove,
+      onValue,
+      runTransaction
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+
+    try {
+      const firebaseConfig = {
+        apiKey: "AIzaSyC39oFVYc4rUA91HtHrK4kxo__yGfZoE-0",
+        authDomain: "scoutgame-f9cc5.firebaseapp.com",
+        databaseURL: "https://scoutgame-f9cc5-default-rtdb.asia-southeast1.firebasedatabase.app",
+        projectId: "scoutgame-f9cc5",
+        storageBucket: "scoutgame-f9cc5.firebasestorage.app",
+        messagingSenderId: "125724430117",
+        appId: "1:125724430117:web:9ff4310640a01ff65594cc"
+      };
+
+      const app = initializeApp(firebaseConfig);
+      const db = getDatabase(app);
+
+      const api = {
+        app: app,
+        db: db,
+        ref: ref,
+        set: set,
+        get: get,
+        update: update,
+        remove: remove,
+        onValue: onValue,
+        runTransaction: runTransaction
+      };
+      window.ScoutFirebase = api;
+      window.__resolveScoutFirebase(api);
+    } catch (err) {
+      console.error("Firebase init failed:", err);
+      window.__rejectScoutFirebase(err);
+    }
+  </script>
 </head>
 <body>
   <!-- Top Bar -->
   <header class="topbar">
     <div class="brand">
       <span class="brand-logo">SCOUT</span>
-      <span class="brand-sub">Circus Showman Edition • 2–5 Players P2P</span>
+      <span class="brand-sub">Circus Showman Edition • 2–5 Players Online</span>
     </div>
     <div class="topbar-actions">
       <span class="net-pill">
         <span class="net-dot" id="net-dot"></span>
-        <span id="net-text">Serverless P2P Ready</span>
+        <span id="net-text">Connecting Firebase…</span>
       </span>
       <button class="btn btn-sm" id="btn-host-tips" type="button">🌐 Play With Friends</button>
       <button class="btn btn-sm" id="btn-rules" type="button">📖 Rules</button>
@@ -65,11 +113,11 @@
           <div>
             <h2>🎩 Host a New Room</h2>
             <p style="margin-top:6px;">
-              Create an instant peer-to-peer game room for <strong>2 to 5 players</strong> (supports both standard 3–5P rules and the official 2-Player Duel rules, plus optional AI Bots).
+              Create a real-time cloud room for <strong>2 to 5 players</strong> (supports standard 3–5P rules, official 2-Player Duel rules, AI Bots, and auto-reconnect).
             </p>
           </div>
           <button id="btn-create-room" class="btn btn-gold" type="button" style="width:100%;padding:12px;">
-            🎪 Create P2P Room
+            🎪 Create Room
           </button>
         </div>
 
@@ -78,7 +126,7 @@
           <div>
             <h2>🎟️ Join Friend’s Room</h2>
             <p style="margin-top:6px;">
-              Paste the <strong>5-character room code</strong> shared by your host (or open their invite link) to connect directly via WebRTC.
+              Enter the <strong>room code</strong> shared by your friend (or open their invite link) to join instantly from any phone or computer.
             </p>
           </div>
           <div class="code-input-row">
@@ -86,7 +134,10 @@
               id="input-room-code"
               class="input-text code-input"
               type="text"
-              maxlength="8"
+              maxlength="20"
+              autocapitalize="characters"
+              autocomplete="off"
+              spellcheck="false"
               placeholder="CODE"
             />
             <button id="btn-join-room" class="btn btn-emerald" type="button">
@@ -293,18 +344,19 @@
       </div>
 
       <div class="rules-section">
-        <h3>Zero-Backend Peer-to-Peer (WebRTC)</h3>
+        <h3>Cloud Real-Time Sync (Firebase + GitHub Pages)</h3>
         <p>
-          This game uses <strong>PeerJS WebRTC</strong> — there is no backend server to maintain! Whoever clicks <strong>Create P2P Room</strong> acts as the room host directly from their browser.
+          Rooms are synced in real time via <strong>Firebase Realtime Database</strong>. Even if you switch to WhatsApp to send the room code, lock your phone screen, or refresh the page, your room and seat stay alive automatically!
         </p>
       </div>
 
       <div class="rules-section">
-        <h3>3 Easy Ways to Play Together</h3>
+        <h3>How to Invite Friends</h3>
         <ul>
-          <li><strong>Option A — Share Free Static Link (Easiest for Remote Friends):</strong> Drag and drop the <code>scout-online</code> folder onto <a href="https://app.netlify.com/drop" target="_blank" rel="noopener" style="color:#fbbf24">Netlify Drop</a>, Cloudflare Pages, or GitHub Pages. Send the URL + 5-letter Room Code (or click <strong>Copy Invite Link</strong>) to your friends!</li>
-          <li><strong>Option B — Send the Zip Folder:</strong> Even if friends just open <code>index.html</code> locally on their own computers with internet access, entering the same <strong>5-letter Room Code</strong> connects your browsers directly over PeerJS!</li>
-          <li><strong>Option C — Same Computer / Multi-Tab Testing:</strong> Open two or more browser tabs right now, host a room in Tab 1, and join with the Room Code in Tab 2!</li>
+          <li><strong>Step 1:</strong> Click <strong>🎪 Create Room</strong> to generate a 5-character Room Code.</li>
+          <li><strong>Step 2:</strong> Tap <strong>📋 Copy Code</strong> or <strong>🔗 Copy Invite Link</strong> and send it to your friends on WhatsApp / Signal / Discord.</li>
+          <li><strong>Step 3:</strong> Once 2 to 5 players (or AI Bots) are in the lobby, the Host clicks <strong>Start Show!</strong></li>
+          <li><em>Tip for testing 2 players on 1 device:</em> Because your seat is saved in <code>localStorage</code> for auto-reconnect, open an <strong>Incognito / Private window</strong> (or a second browser) to simulate a second player on the same device.</li>
         </ul>
       </div>
     </div>
